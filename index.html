@@ -477,7 +477,22 @@ details.alt .graph{margin:4px 0 0}
     });
     var hint = lget('owner');
     if (hint) p.set('login_hint', hint); else p.set('prompt', 'select_account');
-    location.assign('https://accounts.google.com/o/oauth2/v2/auth?' + p.toString());
+    kudlifeGo('https://accounts.google.com/o/oauth2/v2/auth?' + p.toString());
+  }
+
+  /* Kudlife: když běží vložená v Kudlife (stejná doména), přihlášení proběhne v celém okně a pak se vrátí zpět */
+  function kudlifeTop() { try { if (window.top !== window && window.top.location.origin === location.origin) return window.top; } catch (e) {} return null; }
+  function kudlifeGo(url) {
+    var t = kudlifeTop();
+    if (!t) { location.assign(url); return; }
+    try { sessionStorage.setItem('kudlife.ret', t.location.href); } catch (e) {}
+    t.location.assign(url);
+  }
+  function kudlifeBack() {
+    var r = null; try { r = sessionStorage.getItem('kudlife.ret'); } catch (e) {}
+    if (!r || window.top !== window) return false;
+    try { sessionStorage.removeItem('kudlife.ret'); } catch (e) {}
+    location.replace(r); return true;
   }
 
   /* odpověď Googlu přijde v hashi (#access_token=… nebo #error=…); hned ji z adresy odstraníme */
@@ -1037,6 +1052,7 @@ details.alt .graph{margin:4px 0 0}
 
   function start() {
     var r = handleRedirect();
+    if (r && kudlifeBack()) return;
     Promise.all([idbGet('data'), loadShared(), readHashShare()]).then(function (a) {
       var cache = a[0], inc = a[2], owner = lget('owner');
       var hasOwn = !!(cache && cache.data && (!owner || cache.owner === owner));
